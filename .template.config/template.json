@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Miguel Espinoza",
+  "classifications": ["Web", "API", "Clean Architecture"],
+  "identity": "Apps.Template.Api",
+  "name": "Clean Architecture API Template",
+  "shortName": "clean-api",
+  "sourceName": "Apps.Template.Api",
+  "preferNameDirectory": true
+}

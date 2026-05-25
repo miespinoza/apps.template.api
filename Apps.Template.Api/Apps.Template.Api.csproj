@@ -1,0 +1,46 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="JWT" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.7">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.7">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Scalar.AspNetCore" Version="2.14.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="AppDomain\Entities\Calendar\" />
+    <Folder Include="AppDomain\Enums\" />
+    <Folder Include="AppDomain\Constants\" />
+    <Folder Include="AppDomain\ValueObjects\" />
+    <Folder Include="Business\Rules\Calendar\" />
+    <Folder Include="Business\Rules\RRHH\" />
+    <Folder Include="Business\Services\Implementations\Calendar\" />
+    <Folder Include="Business\Services\Interfaces\Calendar\" />
+    <Folder Include="Business\UseCases\Calendar\" />
+    <Folder Include="Common\Helpers\" />
+    <Folder Include="Common\Constants\" />
+    <Folder Include="Common\Utilities\" />
+    <Folder Include="Common\Options\" />
+    <Folder Include="Filters\" />
+    <Folder Include="Logs\" />
+    <Folder Include="Utils\" />
+  </ItemGroup>
+
+</Project>
