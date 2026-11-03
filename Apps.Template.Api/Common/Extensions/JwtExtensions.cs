@@ -1,5 +1,6 @@
 ﻿using Apps.Template.Api.Security.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -7,63 +8,42 @@ namespace Apps.Template.Api.Common.Extensions
 {
     public static class JwtExtensions
     {
-        public static IServiceCollection AddJwtSecurity(
-        this IServiceCollection services,
-        IConfiguration configuration)
+        public static IServiceCollection AddJwtSecurity(this IServiceCollection services, IConfiguration configuration)
         {
-            services.Configure<JwtSettings>(
-                configuration.GetSection(nameof(JwtSettings)));
-
-            var jwtSettings = configuration
-                .GetSection(nameof(JwtSettings))
-                .Get<JwtSettings>();
-
-            if (jwtSettings is null)
-            {
-                throw new Exception("JwtSettings no está configurado.");
-            }
+            // Falla al arrancar (no en el primer request) si falta la configuración o la clave es débil.
+            services.AddOptions<JwtSettings>()
+                .Bind(configuration.GetSection(nameof(JwtSettings)))
+                .ValidateDataAnnotations()
+                .Validate(
+                    s => Encoding.UTF8.GetByteCount(s.SecretKey) >= JwtSettings.MinSecretKeyBytes,
+                    $"JwtSettings:SecretKey debe tener al menos {JwtSettings.MinSecretKeyBytes} bytes. Configúrala con dotnet user-secrets o con la variable de entorno JwtSettings__SecretKey.")
+                .ValidateOnStart();
 
             services
-                .AddAuthentication(options =>
+                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer();
+
+            // Los parámetros se leen de las opciones ya validadas, no al registrar: así dotnet ef y
+            // las pruebas pueden construir el host sin la clave.
+            services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+                .Configure<IOptions<JwtSettings>>((options, jwtOptions) =>
                 {
-                    options.DefaultAuthenticateScheme =
-                        JwtBearerDefaults.AuthenticationScheme;
+                    var settings = jwtOptions.Value;
 
-                    options.DefaultChallengeScheme =
-                        JwtBearerDefaults.AuthenticationScheme;
-
-                    options.DefaultScheme =
-                        JwtBearerDefaults.AuthenticationScheme;
-                })
-                .AddJwtBearer(options =>
-                {
-                    options.RequireHttpsMetadata = false;
-
-                    options.SaveToken = true;
-
-                    options.TokenValidationParameters =
-                        new TokenValidationParameters
-                        {
-                            ValidateIssuer = true,
-                            ValidIssuer = jwtSettings.Issuer,
-
-                            ValidateAudience = true,
-                            ValidAudience = jwtSettings.Audience,
-
-                            ValidateIssuerSigningKey = true,
-
-                            IssuerSigningKey =
-                                new SymmetricSecurityKey(
-                                    Encoding.UTF8.GetBytes(
-                                        jwtSettings.SecretKey)),
-
-                            ValidateLifetime = true,
-
-                            ClockSkew = TimeSpan.Zero
-                        };
+                    options.MapInboundClaims = false;
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = settings.Issuer,
+                        ValidateAudience = true,
+                        ValidAudience = settings.Audience,
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SecretKey)),
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero,
+                        NameClaimType = JwtClaims.Username
+                    };
                 });
-
-            services.AddAuthorization();
 
             return services;
         }

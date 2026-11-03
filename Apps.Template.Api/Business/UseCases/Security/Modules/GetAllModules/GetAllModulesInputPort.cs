@@ -1,6 +1,5 @@
 ﻿using Apps.Template.Api.Business.Contracts;
 using Apps.Template.Api.Business.Services.Interfaces.Security;
-using static Apps.Template.Api.Security.Authorization.Permissions;
 
 namespace Apps.Template.Api.Business.UseCases.Security.Modules.GetAllModules
 {
@@ -19,7 +18,7 @@ namespace Apps.Template.Api.Business.UseCases.Security.Modules.GetAllModules
 
         public async Task<GetAllModulesOutputDTO> ExecuteAsync(EmptyInputDTO<GetAllModulesOutputDTO> input, CancellationToken cancellationToken = default)
         {
-            var modules = await _moduleService.GetAllAsync(cancellationToken).ConfigureAwait(false);
+            var modules = await _moduleService.GetAllAsync(cancellationToken);
 
             return new GetAllModulesOutputDTO
             {

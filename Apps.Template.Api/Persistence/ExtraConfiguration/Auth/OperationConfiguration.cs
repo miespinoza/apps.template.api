@@ -1,5 +1,4 @@
 ﻿using Apps.Template.Api.AppDomain.Entities.Security;
-using Apps.Template.Api.Persistence.Seeders.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -29,7 +28,6 @@ namespace Apps.Template.Api.Persistence.ExtraConfiguration.Auth
 
             builder.HasAlternateKey(x => x.Code);
 
-            builder.HasData(OperationSeed.Data);
         }
     }
 }

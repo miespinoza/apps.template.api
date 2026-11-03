@@ -10,42 +10,42 @@ namespace Apps.Template.Api.Security.Authentication
     public class JwtTokenService : IJwtTokenService
     {
         private readonly JwtSettings _settings;
+        private readonly TimeProvider _timeProvider;
 
-        public JwtTokenService(IOptions<JwtSettings> settings)
+        public JwtTokenService(IOptions<JwtSettings> settings, TimeProvider timeProvider)
         {
             _settings = settings.Value;
+            _timeProvider = timeProvider;
         }
 
-        public DateTime GetJwtExpiration()
+        public JwtToken CreateToken(UserEntity user)
         {
-            return DateTime.UtcNow.AddMinutes(_settings.ExpirationMinutes);
-        }
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            var expiresAt = now.AddMinutes(_settings.ExpirationMinutes);
 
-        public string GetJwtToken(UserEntity user)
-        {
+            // Los permisos NO viajan en el token: se consultan en cada request, así quitar un permiso
+            // o desactivar al usuario surte efecto sin esperar a que el token venza.
             var claims = new List<Claim>
-        {
-            new Claim(JwtClaims.UserId, user.Id.ToString()),
-            new Claim(JwtClaims.EmployeeId, user.EmployeeId.ToString()),
-            new Claim(JwtClaims.Username, user.Username),
-            new Claim(JwtClaims.IsDeveloper, user.IsDeveloper.ToString())
-        };
-
-            var securityKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(_settings.SecretKey));
+            {
+                new(JwtClaims.UserId, user.Id.ToString()),
+                new(JwtClaims.EmployeeId, user.EmployeeId.ToString()),
+                new(JwtClaims.Username, user.Username),
+                new(JwtClaims.IsDeveloper, user.IsDeveloper.ToString())
+            };
 
             var credentials = new SigningCredentials(
-                securityKey,
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.SecretKey)),
                 SecurityAlgorithms.HmacSha256);
 
             var token = new JwtSecurityToken(
                 issuer: _settings.Issuer,
                 audience: _settings.Audience,
                 claims: claims,
-                expires: GetJwtExpiration(),
+                notBefore: now,
+                expires: expiresAt,
                 signingCredentials: credentials);
 
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            return new JwtToken(new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
         }
     }
 }

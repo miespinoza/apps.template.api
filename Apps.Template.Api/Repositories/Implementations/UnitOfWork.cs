@@ -42,5 +42,7 @@ namespace Apps.Template.Api.Repositories.Implementations
         {
             return await _context.SaveChangesAsync(cancellationToken);
         }
+
+        public void DiscardChanges() => _context.ChangeTracker.Clear();
     }
 }

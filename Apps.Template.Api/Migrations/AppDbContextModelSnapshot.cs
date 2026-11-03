@@ -17,7 +17,7 @@ namespace Apps.Template.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.7")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -114,18 +114,6 @@ namespace Apps.Template.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Employees", "RH");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            CreatedBy = 0,
-                            Email = "admin@timeoff.local",
-                            EmployeeCode = "ADMIN001",
-                            Fullname = "Administrador General",
-                            IsDeleted = false
-                        });
                 });
 
             modelBuilder.Entity("Apps.Template.Api.AppDomain.Entities.Security.ModuleEntity", b =>
@@ -209,25 +197,6 @@ namespace Apps.Template.Api.Migrations
                     b.HasIndex("ParentCode");
 
                     b.ToTable("Modules", "Security");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Code = "ADMIN",
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            CreatedBy = 0,
-                            Description = "Módulo principal de administración",
-                            Icon = "shield",
-                            IsActive = true,
-                            IsDeleted = false,
-                            Name = "Administrador",
-                            Order = 0,
-                            Subtitle = "Acceso total",
-                            Title = "Administrador",
-                            Type = "MENU",
-                            Url = "/admin"
-                        });
                 });
 
             modelBuilder.Entity("Apps.Template.Api.AppDomain.Entities.Security.ModuleOperationEntity", b =>
@@ -274,18 +243,6 @@ namespace Apps.Template.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("ModuleOperations", "Security");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            CreatedBy = 0,
-                            IsActive = true,
-                            IsDeleted = false,
-                            ModuleCode = "ADMIN",
-                            OperationCode = "FULL_ACCESS"
-                        });
                 });
 
             modelBuilder.Entity("Apps.Template.Api.AppDomain.Entities.Security.OperationEntity", b =>
@@ -330,18 +287,6 @@ namespace Apps.Template.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Operations", "Security");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Code = "FULL_ACCESS",
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            CreatedBy = 0,
-                            IsActive = true,
-                            IsDeleted = false,
-                            Name = "Acceso total"
-                        });
                 });
 
             modelBuilder.Entity("Apps.Template.Api.AppDomain.Entities.Security.UserEntity", b =>
@@ -395,20 +340,6 @@ namespace Apps.Template.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Users", "Security");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            CreatedBy = 0,
-                            Credential = "$2a$11$9x4Yqfs2QBuAlMv5Ko023em.9mcNXuGyKSvus7Lm2A/de6zt8zAKC",
-                            EmployeeId = 1,
-                            IsActive = true,
-                            IsDeleted = false,
-                            IsDeveloper = false,
-                            Username = "admin"
-                        });
                 });
 
             modelBuilder.Entity("Apps.Template.Api.AppDomain.Entities.Security.UserModuleEntity", b =>
@@ -453,18 +384,6 @@ namespace Apps.Template.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("UserModules", "Security");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            CreatedBy = 0,
-                            IsActive = true,
-                            IsDeleted = false,
-                            ModuleCode = "ADMIN",
-                            UserId = 1
-                        });
                 });
 
             modelBuilder.Entity("Apps.Template.Api.AppDomain.Entities.Security.UserModuleOperationEntity", b =>
@@ -514,19 +433,6 @@ namespace Apps.Template.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("UserModuleOperations", "Security");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            CreatedBy = 0,
-                            IsActive = true,
-                            IsDeleted = false,
-                            ModuleCode = "ADMIN",
-                            OperationCode = "FULL_ACCESS",
-                            UserId = 1
-                        });
                 });
 
             modelBuilder.Entity("Apps.Template.Api.AppDomain.Entities.Security.ModuleEntity", b =>

@@ -1,31 +1,42 @@
-﻿using Apps.Template.Api.Business.Mappers.Interfaces;
+﻿using Apps.Template.Api.AppDomain.Entities.RRHH;
+using Apps.Template.Api.Business.Contracts;
 using Apps.Template.Api.Business.Services.Interfaces.RRHH.Employee;
 
 namespace Apps.Template.Api.Business.UseCases.RRHH.Employee.CreateEmployee
 {
+    public interface ICreateEmployeeInputPort : IInputPort<CreateEmployeeInputDTO, CreateEmployeeOutputDTO>
+    {
+    }
+
     public class CreateEmployeeInputPort : ICreateEmployeeInputPort
     {
         private readonly IEmployeeService _employeeService;
-        private readonly IMapperService _mapper;
 
-        public CreateEmployeeInputPort(
-            IEmployeeService employeeService,
-            IMapperService mapper)
+        public CreateEmployeeInputPort(IEmployeeService employeeService)
         {
             _employeeService = employeeService;
-            _mapper = mapper;
         }
+
         public async Task<CreateEmployeeOutputDTO> ExecuteAsync(CreateEmployeeInputDTO input, CancellationToken cancellationToken = default)
         {
-            var employee = await _employeeService.CreateAsync(
-                input,
-                cancellationToken);
+            // La auditoría (CreatedAt, CreatedBy) la llena el interceptor al guardar.
+            var entity = new EmployeeEntity
+            {
+                EmployeeCode = input.EmployeeCode.Trim(),
+                Fullname = input.Fullname.Trim(),
+                Email = input.Email.Trim()
+            };
 
-            var output = _mapper.Map<CreateEmployeeOutputDTO>(employee);
+            var saved = await _employeeService.CreateAsync(entity, cancellationToken);
 
-            output.Message = "Empleado creado correctamente.";
-
-            return output;
+            return new CreateEmployeeOutputDTO
+            {
+                Id = saved.Id,
+                EmployeeCode = saved.EmployeeCode,
+                Fullname = saved.Fullname,
+                Email = saved.Email,
+                Message = "Colaborador creado correctamente."
+            };
         }
     }
 }

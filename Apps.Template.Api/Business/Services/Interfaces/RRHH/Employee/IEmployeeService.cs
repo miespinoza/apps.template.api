@@ -1,12 +1,16 @@
 ﻿using Apps.Template.Api.AppDomain.Entities.RRHH;
-using Apps.Template.Api.Business.UseCases.RRHH.Employee.CreateEmployee;
 
 namespace Apps.Template.Api.Business.Services.Interfaces.RRHH.Employee
 {
     public interface IEmployeeService
     {
-        Task<EmployeeEntity> CreateAsync(
-            CreateEmployeeInputDTO input,
-            CancellationToken cancellationToken = default);
+        Task<bool> ExistsByIdAsync(int id, CancellationToken cancellationToken = default);
+
+        Task<bool> ExistsByCodeAsync(string employeeCode, CancellationToken cancellationToken = default);
+
+        Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken = default);
+
+        /// <summary>Guarda el colaborador que armó el InputPort, en una sola llamada.</summary>
+        Task<EmployeeEntity> CreateAsync(EmployeeEntity entity, CancellationToken cancellationToken = default);
     }
 }

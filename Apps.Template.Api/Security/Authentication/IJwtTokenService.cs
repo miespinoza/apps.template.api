@@ -2,9 +2,11 @@
 
 namespace Apps.Template.Api.Security.Authentication
 {
+    /// <summary>Token emitido y su vencimiento (UTC), calculados una sola vez para que coincidan.</summary>
+    public record JwtToken(string Token, DateTime ExpiresAt);
+
     public interface IJwtTokenService
     {
-        string GetJwtToken(UserEntity user);
-        DateTime GetJwtExpiration();
+        JwtToken CreateToken(UserEntity user);
     }
 }

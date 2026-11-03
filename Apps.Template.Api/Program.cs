@@ -1,42 +1,49 @@
 using Apps.Template.Api.Common.Extensions;
+using Apps.Template.Api.Common.Responses;
 using Apps.Template.Api.Extensions;
 using Apps.Template.Api.Middlewares;
-using Apps.Template.Api.Security.Authentication;
 using Scalar.AspNetCore;
+
+const string FrontendCorsPolicy = "Frontend";
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = InvalidModelStateResponse.Create);
 builder.Services.AddOpenApi();
 
-// Inyectando las dependencias base del proyecto
+// Dependencias del proyecto (persistencia, seguridad, servicios y casos de uso).
 builder.Services.AddProjectDependencies(builder.Configuration);
 
-// Agregando la validacion por JWT
+// Autenticación por JWT (la clave se valida al arrancar).
 builder.Services.AddJwtSecurity(builder.Configuration);
+
+// Orígenes del front permitidos: Cors:AllowedOrigins en la configuración de cada ambiente.
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-//if (app.Environment.IsDevelopment())
-//{
-    app.MapOpenApi();
-    app.MapScalarApiReference();
-//}
+// La documentación de la API solo se publica en desarrollo.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
+}
 
 app.UseHttpsRedirection();
 
-// Configuración de middleware
 app.UseMiddleware<ExceptionMiddleware>();
 
-// Configuracion de la authentication
-app.UseAuthentication();
+app.UseCors(FrontendCorsPolicy);
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+/// <summary>Visible para pruebas de integración (WebApplicationFactory).</summary>
+public partial class Program;

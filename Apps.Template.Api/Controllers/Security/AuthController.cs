@@ -11,35 +11,26 @@ namespace Apps.Template.Api.Controllers.Security
     [ApiController]
     public class AuthController : ControllerBase
     {
-
         [AllowAnonymous]
         [HttpPost("login")]
-        public async Task<ActionResult<BaseResponse<LoginOutputDTO>>> Login([FromServices] LoginInteractor interactor,
+        public async Task<ActionResult<BaseResponse<LoginOutputDTO>>> Login(
             [FromBody] LoginInputDTO input,
+            [FromServices] LoginInteractor interactor,
             CancellationToken cancellationToken)
         {
-            var output = await interactor.HandleAsync(
-                input,
-                cancellationToken);
-
-            return Ok(BaseResponse<LoginOutputDTO>.Ok(
-                output,
-                "Autenticación realizada correctamente."));
+            var output = await interactor.HandleAsync(input, cancellationToken);
+            return Ok(BaseResponse<LoginOutputDTO>.Ok(output, "Autenticación realizada correctamente."));
         }
 
         [HasPermission(Permissions.Users.Create)]
         [HttpPost]
-        public async Task<ActionResult<BaseResponse<CreateUserOutputDTO>>> Create([FromServices] CreateUserInteractor interactor,
+        public async Task<ActionResult<BaseResponse<CreateUserOutputDTO>>> Create(
             [FromBody] CreateUserInputDTO input,
+            [FromServices] CreateUserInteractor interactor,
             CancellationToken cancellationToken)
         {
-            var output = await interactor.HandleAsync(
-                input,
-                cancellationToken);
-
-            return Ok(BaseResponse<CreateUserOutputDTO>.Ok(
-                output,
-                "Usuario creado correctamente."));
+            var output = await interactor.HandleAsync(input, cancellationToken);
+            return Ok(BaseResponse<CreateUserOutputDTO>.Ok(output, "Usuario creado correctamente."));
         }
     }
 }

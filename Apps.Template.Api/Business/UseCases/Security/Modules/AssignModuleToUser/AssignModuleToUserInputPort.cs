@@ -1,144 +1,66 @@
 ﻿using Apps.Template.Api.AppDomain.Entities.Security;
 using Apps.Template.Api.Business.Contracts;
+using Apps.Template.Api.Business.Rules.Security;
 using Apps.Template.Api.Business.Services.Interfaces.Security;
-using Apps.Template.Api.Common.Errors;
-using Apps.Template.Api.Common.Exceptions;
 
 namespace Apps.Template.Api.Business.UseCases.Security.Modules.AssignModuleToUser
 {
     public interface IAssignModuleToUserInputPort : IInputPort<AssignModuleToUserInputDTO, AssignModuleToUserOutputDTO>
     {
-
     }
+
+    /// <summary>
+    /// Asigna (o quita, con <c>Remove</c>) una pantalla a un usuario. Quitarla también da de baja las
+    /// operaciones del usuario sobre esa pantalla, en la misma transacción: sin la pantalla no conceden
+    /// nada y, si se reasigna, deben volver a asignarse a propósito.
+    /// </summary>
     public class AssignModuleToUserInputPort : IAssignModuleToUserInputPort
     {
-        private readonly IUserService _userService;
-        private readonly IModuleService _moduleService;
         private readonly IUserPermissionService _userPermissionService;
 
-        public AssignModuleToUserInputPort(
-            IUserService userService,
-            IModuleService moduleService,
-            IUserPermissionService userPermissionService)
+        public AssignModuleToUserInputPort(IUserPermissionService userPermissionService)
         {
-            _userService = userService;
-            _moduleService = moduleService;
             _userPermissionService = userPermissionService;
         }
 
         public async Task<AssignModuleToUserOutputDTO> ExecuteAsync(AssignModuleToUserInputDTO input, CancellationToken cancellationToken = default)
         {
-            var moduleCode = input.ModuleCode.Trim().ToUpper();
+            var moduleCode = PermissionRules.NormalizeCode(input.ModuleCode);
 
-            if (!await _userService.ExistsByIdAsync(input.UserId, cancellationToken))
-            {
-                throw new BusinessException(
-                    ErrorCodes.ValidationError,
-                    "El usuario indicado no existe.");
-            }
+            // Incluye la fila borrada: se reactiva en lugar de insertar otra (índice único UserId + ModuleCode).
+            var userModule = await _userPermissionService.GetUserModuleIncludingDeletedAsync(input.UserId, moduleCode, cancellationToken)
+                ?? new UserModuleEntity { UserId = input.UserId, ModuleCode = moduleCode };
 
-            if (!await _moduleService.ExistsByCodeAsync(moduleCode, null, cancellationToken))
-            {
-                throw new BusinessException(
-                    ErrorCodes.ValidationError,
-                    "El módulo indicado no existe.");
-            }
-
-            var current = await _userPermissionService.GetUserModuleAsync(
-                input.UserId,
-                moduleCode,
-                cancellationToken);
+            List<UserModuleOperationEntity> changedOperations = [];
 
             if (input.Remove)
             {
-                return await RemoveAsync(
-                    input.UserId,
-                    moduleCode,
-                    current,
-                    cancellationToken);
-            }
+                userModule.IsActive = false;
+                userModule.IsDeleted = true;
 
-            return await AddOrReactivateAsync(
-                input.UserId,
-                moduleCode,
-                current,
-                cancellationToken);
-        }
-
-        private async Task<AssignModuleToUserOutputDTO> AddOrReactivateAsync(int userId, string moduleCode,
-            UserModuleEntity? current,
-            CancellationToken cancellationToken)
-        {
-            if (current is not null && current.IsActive)
-            {
-                throw new BusinessException(
-                    ErrorCodes.ValidationError,
-                    "El módulo ya está asignado al usuario.");
-            }
-
-            UserModuleEntity saved;
-
-            if (current is null)
-            {
-                var entity = new UserModuleEntity
+                changedOperations = await _userPermissionService.GetActiveUserModuleOperationsAsync(input.UserId, moduleCode, cancellationToken);
+                foreach (var operation in changedOperations)
                 {
-                    UserId = userId,
-                    ModuleCode = moduleCode,
-                    IsActive = true,
-                    CreatedAt = DateTime.Now,
-                    IsDeleted = false
-                };
-
-                saved = await _userPermissionService.SaveModuleToUserAsync(entity, cancellationToken);
+                    operation.IsActive = false;
+                    operation.IsDeleted = true;
+                }
             }
             else
             {
-                current.IsActive = true;
-                current.IsDeleted = false;
-                current.UpdatedAt = DateTime.Now;
-
-                saved = await _userPermissionService.UpdateModuleToUserAsync(current, cancellationToken);
+                userModule.IsActive = true;
+                userModule.IsDeleted = false;
             }
+
+            await _userPermissionService.SaveUserModuleAsync(userModule, changedOperations, cancellationToken);
 
             return new AssignModuleToUserOutputDTO
             {
-                UserId = saved.UserId,
-                ModuleCode = saved.ModuleCode,
-                IsActive = saved.IsActive,
-                Message = "Módulo asignado al usuario correctamente."
-            };
-        }
-
-        private async Task<AssignModuleToUserOutputDTO> RemoveAsync(int userId, string moduleCode, UserModuleEntity? current,
-            CancellationToken cancellationToken)
-        {
-            if (current is null)
-            {
-                throw new BusinessException(
-                    ErrorCodes.ValidationError,
-                    "El módulo no está asignado al usuario.");
-            }
-
-            if (current.IsDeleted)
-            {
-                throw new BusinessException(
-                    ErrorCodes.ValidationError,
-                    "El módulo ya se encuentra removido del usuario.");
-            }
-
-            current.IsDeleted = true;
-            current.UpdatedAt = DateTime.Now;
-
-            var saved = await _userPermissionService.UpdateModuleToUserAsync(
-                current,
-                cancellationToken);
-
-            return new AssignModuleToUserOutputDTO
-            {
-                UserId = saved.UserId,
-                ModuleCode = saved.ModuleCode,
-                IsActive = saved.IsActive,
-                Message = "Módulo removido del usuario correctamente."
+                UserId = userModule.UserId,
+                ModuleCode = userModule.ModuleCode,
+                IsActive = userModule.IsActive,
+                Message = input.Remove
+                    ? "Módulo quitado al usuario correctamente."
+                    : "Módulo asignado al usuario correctamente."
             };
         }
     }

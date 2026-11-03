@@ -1,5 +1,4 @@
 ﻿using Apps.Template.Api.AppDomain.Entities.RRHH;
-using Apps.Template.Api.Persistence.Seeders.RRHH;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -37,7 +36,6 @@ namespace Apps.Template.Api.Persistence.ExtraConfiguration.RRHH
             builder.Property(x => x.IsDeleted)
                 .IsRequired();
 
-            builder.HasData(EmployeeSeed.Data);
         }
     }
 }

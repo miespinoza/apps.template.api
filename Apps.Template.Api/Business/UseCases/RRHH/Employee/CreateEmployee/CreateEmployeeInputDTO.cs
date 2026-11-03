@@ -1,5 +1,4 @@
 ﻿using Apps.Template.Api.Business.Contracts;
-using System.Security.Principal;
 
 namespace Apps.Template.Api.Business.UseCases.RRHH.Employee.CreateEmployee
 {

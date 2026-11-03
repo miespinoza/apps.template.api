@@ -16,16 +16,14 @@ namespace Apps.Template.Api.Repositories.Implementations
             Context = context;
             DbSet = context.Set<TEntity>();
         }
-        public async Task<bool> ExistsAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
-        {
-            return await DbSet.AnyAsync(predicate, cancellationToken);
-        }
 
-        public async Task<List<TEntity>> FindAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+        public IQueryable<TEntity> Query() => DbSet.AsNoTracking();
+
+        public IQueryable<TEntity> QueryUnfiltered() => DbSet.AsNoTracking().IgnoreQueryFilters();
+
+        public async Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            return await DbSet.AsNoTracking()
-                .Where(predicate)
-                .ToListAsync(cancellationToken);
+            return await DbSet.FindAsync([id], cancellationToken);
         }
 
         public async Task<List<TEntity>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -33,15 +31,14 @@ namespace Apps.Template.Api.Repositories.Implementations
             return await DbSet.AsNoTracking().ToListAsync(cancellationToken);
         }
 
-        public async Task<TEntity> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<List<TEntity>> FindAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
         {
-            return await DbSet
-                .FindAsync(new object[] { id }, cancellationToken);
+            return await DbSet.AsNoTracking().Where(predicate).ToListAsync(cancellationToken);
         }
 
-        public IQueryable<TEntity> Query()
+        public async Task<bool> ExistsAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
         {
-            return DbSet.AsNoTracking();
+            return await DbSet.AnyAsync(predicate, cancellationToken);
         }
     }
 }

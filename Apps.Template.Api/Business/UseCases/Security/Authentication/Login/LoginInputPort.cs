@@ -3,6 +3,7 @@ using Apps.Template.Api.Business.Services.Interfaces.Security.Authentication;
 using Apps.Template.Api.Common.Errors;
 using Apps.Template.Api.Common.Exceptions;
 using Apps.Template.Api.Security.Authentication;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Apps.Template.Api.Business.UseCases.Security.Authentication.Login
 {
@@ -12,6 +13,8 @@ namespace Apps.Template.Api.Business.UseCases.Security.Authentication.Login
 
     public class LoginInputPort : ILoginInputPort
     {
+        public const string InvalidCredentialsMessage = "Usuario o contraseña incorrectos.";
+
         private readonly IAuthService _authService;
         private readonly IJwtTokenService _jwtTokenService;
 
@@ -21,25 +24,20 @@ namespace Apps.Template.Api.Business.UseCases.Security.Authentication.Login
             _jwtTokenService = jwtTokenService;
         }
 
-        public async Task<LoginOutputDTO> ExecuteAsync(LoginInputDTO input, 
-            CancellationToken cancellationToken = default)
+        public async Task<LoginOutputDTO> ExecuteAsync(LoginInputDTO input, CancellationToken cancellationToken = default)
         {
-            var user = await _authService.GetActiveUserByUsernameAsync(
-                input.Username,
-                cancellationToken);
+            var user = await _authService.GetActiveUserByUsernameAsync(input.Username.Trim(), cancellationToken);
 
-            if (user is null)
+            // Mismo mensaje si el usuario no existe o la contraseña no coincide: no revela qué usuarios hay.
+            if (user is null || !BCrypt.Net.BCrypt.Verify(input.Password, user.Credential))
                 ThrowInvalidCredentials();
 
-            if (!VerifyPassword(input.Password, user.Credential))
-                ThrowInvalidCredentials();
-
-            var token = _jwtTokenService.GetJwtToken(user);
+            var token = _jwtTokenService.CreateToken(user);
 
             return new LoginOutputDTO
             {
-                Token = token,
-                ExpiresAt = _jwtTokenService.GetJwtExpiration(),
+                Token = token.Token,
+                ExpiresAt = token.ExpiresAt,
                 UserId = user.Id,
                 EmployeeId = user.EmployeeId,
                 Username = user.Username,
@@ -47,16 +45,9 @@ namespace Apps.Template.Api.Business.UseCases.Security.Authentication.Login
             };
         }
 
-        private static bool VerifyPassword(string password, string credential)
-        {
-            return BCrypt.Net.BCrypt.Verify(password, credential);
-        }
-
+        /// <summary>400 y no 401: el 401 lo reserva el contrato para la sesión vencida.</summary>
+        [DoesNotReturn]
         private static void ThrowInvalidCredentials()
-        {
-            throw new BusinessException(
-                ErrorCodes.Unauthorized,
-                "Usuario o contraseña inválidos.");
-        }
+            => throw new BusinessException(ErrorCodes.InvalidCredentials, InvalidCredentialsMessage);
     }
 }

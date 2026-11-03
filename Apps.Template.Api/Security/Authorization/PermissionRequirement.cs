@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using System.Security;
 
 namespace Apps.Template.Api.Security.Authorization
 {

@@ -1,105 +1,41 @@
 ﻿using Apps.Template.Api.AppDomain.Entities.Security;
 using Apps.Template.Api.Business.Contracts;
-using Apps.Template.Api.Business.Services.Implementations.Security;
+using Apps.Template.Api.Business.Rules.Security;
 using Apps.Template.Api.Business.Services.Interfaces.Security;
-using Apps.Template.Api.Common.Errors;
 using Apps.Template.Api.Common.Exceptions;
 
 namespace Apps.Template.Api.Business.UseCases.Security.Modules.SaveModule
 {
     public interface ISaveModuleInputPort : IInputPort<SaveModuleInputDTO, SaveModuleOutputDTO>
     {
-
     }
+
+    /// <summary>
+    /// Crea o edita un módulo. <c>OperationCodes</c> es la lista completa de operaciones del módulo: lo
+    /// que falta se agrega (o se reactiva si estaba borrado) y lo que sobra se da de baja lógica.
+    /// Todo se guarda en una sola transacción.
+    /// </summary>
     public class SaveModuleInputPort : ISaveModuleInputPort
     {
         private readonly IModuleService _moduleService;
-        private readonly IOperationService _operationService;
-        private readonly IModuleOperationService _moduleOperationService;
 
-        public SaveModuleInputPort(IModuleService moduleService, IOperationService operationService,
-            IModuleOperationService moduleOperationService)
+        public SaveModuleInputPort(IModuleService moduleService)
         {
             _moduleService = moduleService;
-            _operationService = operationService;
-            _moduleOperationService = moduleOperationService;
         }
+
         public async Task<SaveModuleOutputDTO> ExecuteAsync(SaveModuleInputDTO input, CancellationToken cancellationToken = default)
         {
-            var normalizedCode = input.Code.Trim().ToUpper();
+            var isNew = input.Id is not > 0;
+            var code = PermissionRules.NormalizeCode(input.Code);
 
-            var normalizedParentCode = string.IsNullOrWhiteSpace(input.ParentCode)
-                ? null
-                : input.ParentCode.Trim().ToUpper();
+            var entity = isNew
+                ? new ModuleEntity { Code = code }
+                // Puede haberse borrado entre la validación y aquí.
+                : await _moduleService.GetByIdAsync(input.Id!.Value, cancellationToken)
+                    ?? throw new NotFoundException("El módulo que intentas editar no existe.");
 
-            var isNew = !input.Id.HasValue || input.Id.Value <= 0;
-
-            var existsCode = await _moduleService.ExistsByCodeAsync(
-                normalizedCode,
-                input.Id,
-                cancellationToken);
-
-            if (existsCode)
-            {
-                throw new BusinessException(
-                    ErrorCodes.ValidationError,
-                    "Ya existe un módulo con ese código.");
-            }
-
-            if (!string.IsNullOrWhiteSpace(normalizedParentCode))
-            {
-                if (normalizedParentCode == normalizedCode)
-                {
-                    throw new BusinessException(
-                        ErrorCodes.ValidationError,
-                        "El módulo no puede ser padre de sí mismo.");
-                }
-
-                var parentExists = await _moduleService.ExistsByCodeAsync(
-                    normalizedParentCode,
-                    null,
-                    cancellationToken);
-
-                if (!parentExists)
-                {
-                    throw new BusinessException(
-                        ErrorCodes.ValidationError,
-                        "El módulo padre indicado no existe.");
-                }
-            }
-
-            var validOperations = input.OperationCodes.Any()
-                ? await _operationService.GetOperationsByCodes(input.OperationCodes, cancellationToken)
-                : new List<OperationEntity>();
-
-            var validOperationCodes = validOperations
-                .Select(x => x.Code.Trim().ToUpper())
-                .ToHashSet();
-
-            var invalidOperationCodes = input.OperationCodes
-                .Where(x => !validOperationCodes.Contains(x))
-                .ToList();
-
-            ModuleEntity entity;
-
-            if (isNew)
-            {
-                entity = new ModuleEntity
-                {
-                    Code = normalizedCode,
-                    CreatedAt = DateTime.Now,
-                    IsDeleted = false
-                };
-            }
-            else
-            {
-                entity = await _moduleService.GetByIdAsync(input.Id!.Value, cancellationToken)
-                    ?? throw new NotFoundException("No se encontró el módulo.");
-
-                entity.UpdatedAt = DateTime.Now;
-            }
-
-            entity.ParentCode = normalizedParentCode;
+            entity.ParentCode = string.IsNullOrWhiteSpace(input.ParentCode) ? null : PermissionRules.NormalizeCode(input.ParentCode);
             entity.Name = input.Name.Trim();
             entity.Title = input.Title.Trim();
             entity.Subtitle = input.Subtitle?.Trim() ?? string.Empty;
@@ -110,40 +46,13 @@ namespace Apps.Template.Api.Business.UseCases.Security.Modules.SaveModule
             entity.Order = input.Order;
             entity.IsActive = input.IsActive;
 
-            var saved = await _moduleService.SaveAsync(entity, cancellationToken);
+            var current = isNew
+                ? []
+                : await _moduleService.GetModuleOperationsIncludingDeletedAsync(entity.Code, cancellationToken);
 
-            var currentModuleOperations = await _moduleOperationService
-                .GetByModuleCodeAsync(saved.Code, cancellationToken);
+            var changes = PlanOperationChanges(entity.Code, current, PermissionRules.NormalizeCodes(input.OperationCodes));
 
-            var currentOperationCodes = currentModuleOperations
-                .Select(x => x.OperationCode.Trim().ToUpper())
-                .ToHashSet();
-
-            var operationCodesToAdd = validOperationCodes
-                .Where(x => !currentOperationCodes.Contains(x))
-                .ToList();
-
-            var moduleOperationsToRemove = currentModuleOperations
-                .Where(x => !validOperationCodes.Contains(x.OperationCode.Trim().ToUpper()))
-                .ToList();
-
-            foreach (var operationCode in operationCodesToAdd)
-            {
-                await _moduleOperationService.CreateAsync(new ModuleOperationEntity
-                {
-                    ModuleCode = saved.Code,
-                    OperationCode = operationCode,
-                    CreatedAt = DateTime.UtcNow,
-                    IsActive = true,
-                    IsDeleted = false
-                }, cancellationToken);
-            }
-
-            foreach (var moduleOperation in moduleOperationsToRemove)
-            {
-                await _moduleOperationService.DeleteAsync(moduleOperation, cancellationToken);
-            }
-
+            var saved = await _moduleService.SaveAsync(entity, changes, cancellationToken);
 
             return new SaveModuleOutputDTO
             {
@@ -159,11 +68,45 @@ namespace Apps.Template.Api.Business.UseCases.Security.Modules.SaveModule
                 Url = saved.Url,
                 Order = saved.Order,
                 IsActive = saved.IsActive,
-                InvalidOperationCodes = invalidOperationCodes,
-                Message = isNew
-                    ? "Módulo creado correctamente."
-                    : "Módulo actualizado correctamente."
+                Message = isNew ? "Módulo creado correctamente." : "Módulo actualizado correctamente."
             };
+        }
+
+        /// <summary>
+        /// Pares que hay que guardar: nuevos, reactivados (estaban borrados o inactivos) y dados de baja.
+        /// Los que ya están como se pidió no se tocan.
+        /// </summary>
+        private static List<ModuleOperationEntity> PlanOperationChanges(
+            string moduleCode,
+            IReadOnlyCollection<ModuleOperationEntity> current,
+            IReadOnlyCollection<string> requested)
+        {
+            var changes = new List<ModuleOperationEntity>();
+            var currentByCode = current.ToDictionary(x => x.OperationCode);
+
+            foreach (var operationCode in requested)
+            {
+                if (!currentByCode.TryGetValue(operationCode, out var existing))
+                {
+                    changes.Add(new ModuleOperationEntity { ModuleCode = moduleCode, OperationCode = operationCode, IsActive = true });
+                }
+                else if (!existing.IsActive || existing.IsDeleted)
+                {
+                    // Reactivar en lugar de insertar: el índice único (ModuleCode, OperationCode) incluye las borradas.
+                    existing.IsActive = true;
+                    existing.IsDeleted = false;
+                    changes.Add(existing);
+                }
+            }
+
+            foreach (var existing in current.Where(x => !x.IsDeleted && !requested.Contains(x.OperationCode)))
+            {
+                existing.IsActive = false;
+                existing.IsDeleted = true;
+                changes.Add(existing);
+            }
+
+            return changes;
         }
     }
 }

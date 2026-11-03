@@ -1,0 +1,66 @@
+# Formato del repositorio. Las reglas de estilo de C# van como "suggestion": guían al IDE sin
+# agregar advertencias al build. Se pueden endurecer cuando el código existente las cumpla.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,csproj,slnx,props,targets,xml}]
+indent_size = 2
+
+[*.{yml,yaml,sh}]
+end_of_line = lf
+
+[*.md]
+# Dos espacios al final de una línea son un salto de línea en Markdown.
+trim_trailing_whitespace = false
+
+[*.cs]
+# Namespaces en bloque, como el resto del proyecto.
+csharp_style_namespace_declarations = block_scoped:suggestion
+
+# usings fuera del namespace, System primero.
+csharp_using_directive_placement = outside_namespace:suggestion
+dotnet_sort_system_directives_first = true
+
+# var cuando el tipo es evidente.
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_for_built_in_types = true:suggestion
+
+# Llaves en línea propia (Allman).
+csharp_new_line_before_open_brace = all
+
+# Campos privados: _camelCase.
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel_case
+dotnet_naming_rule.private_fields_underscore.severity = suggestion
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+
+# Interfaces con prefijo I.
+dotnet_naming_rule.interfaces_prefix_i.symbols = interfaces
+dotnet_naming_rule.interfaces_prefix_i.style = prefix_i
+dotnet_naming_rule.interfaces_prefix_i.severity = suggestion
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.prefix_i.required_prefix = I
+dotnet_naming_style.prefix_i.capitalization = pascal_case
+
+# Métodos asíncronos con sufijo Async.
+dotnet_naming_rule.async_methods_suffix.symbols = async_methods
+dotnet_naming_rule.async_methods_suffix.style = suffix_async
+dotnet_naming_rule.async_methods_suffix.severity = suggestion
+dotnet_naming_symbols.async_methods.applicable_kinds = method
+dotnet_naming_symbols.async_methods.required_modifiers = async
+dotnet_naming_style.suffix_async.required_suffix = Async
+dotnet_naming_style.suffix_async.capitalization = pascal_case
+
+# Migraciones: código generado por EF, fuera del análisis de estilo.
+[**/Migrations/**.cs]
+generated_code = true

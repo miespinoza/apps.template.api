@@ -1,0 +1,50 @@
+{
+  // Requiere la extensión C# (ms-dotnettools.csharp). La cadena de conexión y la clave JWT se leen de
+  // user-secrets porque el ambiente es Development (ver README, "Configuración").
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API (Development)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/Apps.Template.Api/bin/Debug/net10.0/Apps.Template.Api.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Apps.Template.Api",
+      "stopAtEntry": false,
+      "console": "internalConsole",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5282"
+      },
+      // Abre la documentación (Scalar) cuando la API termina de arrancar.
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/scalar"
+      },
+      "justMyCode": true
+    },
+    {
+      "name": "API (Development, sin navegador)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/Apps.Template.Api/bin/Debug/net10.0/Apps.Template.Api.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Apps.Template.Api",
+      "stopAtEntry": false,
+      "console": "internalConsole",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5282"
+      },
+      "justMyCode": true
+    },
+    {
+      "name": "Adjuntar a un proceso",
+      "type": "coreclr",
+      "request": "attach"
+    }
+  ]
+}

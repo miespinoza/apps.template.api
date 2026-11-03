@@ -6,5 +6,32 @@
   "name": "Clean Architecture API Template",
   "shortName": "clean-api",
   "sourceName": "Apps.Template.Api",
-  "preferNameDirectory": true
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "guids": [
+    "5b7f3c2e-8d41-4a6f-9c0e-2f1d7a9b4e63"
+  ],
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            ".git/**",
+            "**/bin/**",
+            "**/obj/**",
+            ".vs/**",
+            ".vscode/settings.json",
+            ".idea/**",
+            "**/*.user",
+            "**/TestResults/**",
+            ".claude/settings.local.json",
+            "**/appsettings.Development.json"
+          ]
+        }
+      ]
+    }
+  ]
 }

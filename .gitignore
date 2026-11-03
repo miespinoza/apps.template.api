@@ -13,7 +13,9 @@ obj/
 .idea/
 
 # VS Code
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
 
 # Logs
 *.log
@@ -22,8 +24,6 @@ obj/
 publish/
 wwwroot/
 
-# Entity Framework
-Migrations/*.Designer.cs
 
 # NuGet
 *.nupkg
@@ -102,3 +102,6 @@ Desktop.ini
 # Mac
 .AppleDouble
 .LSOverride
+
+# Claude Code: permisos personales de cada quien
+.claude/settings.local.json

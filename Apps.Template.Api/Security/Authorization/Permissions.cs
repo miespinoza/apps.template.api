@@ -1,50 +1,56 @@
 ﻿namespace Apps.Template.Api.Security.Authorization
 {
+    /// <summary>
+    /// Catálogo de permisos: <c>MODULO</c> (lectura: tener la pantalla) o <c>MODULO.OPERACION</c>.
+    /// Cada constante tiene que existir también en la base: la siembra una migración SQL idempotente
+    /// (skill permisos). Nunca escribir el string a mano en un controller.
+    /// </summary>
     public static class Permissions
     {
+        /// <summary>Administración total. Pasa siempre, sin listarlo en los endpoints.</summary>
         public static class Admin
         {
+            public const string View = "ADMIN";
             public const string FullAccess = "ADMIN.FULL_ACCESS";
         }
+
+        /// <summary>Usuarios (security/users).</summary>
         public static class Users
         {
-            public const string View = "USERS.VIEW";
+            public const string View = "USERS";
             public const string Create = "USERS.CREATE";
-            public const string Update = "USERS.UPDATE";
-            public const string Delete = "USERS.DELETE";
+            public const string Edit = "USERS.EDIT";
         }
 
-        public static class Employees
-        {
-            public const string View = "EMPLOYEES.VIEW";
-            public const string Create = "EMPLOYEES.CREATE";
-            public const string Update = "EMPLOYEES.UPDATE";
-            public const string Delete = "EMPLOYEES.DELETE";
-        }
-
-        public static class Vacations
-        {
-            public const string View = "VACATIONS.VIEW";
-            public const string Create = "VACATIONS.CREATE";
-            public const string Approve = "VACATIONS.APPROVE";
-            public const string Reject = "VACATIONS.REJECT";
-        }
-
+        /// <summary>Pantallas del sistema (security/modules).</summary>
         public static class Modules
         {
+            public const string View = "MODULES";
             public const string Create = "MODULES.CREATE";
-            public const string Update = "MODULES.UPDATE";
-        }
-        public static class Operations
-        {
-            public const string Create = "OPERATIONS.CREATE";
-            public const string Update = "OPERATIONS.UPDATE";
+            public const string Edit = "MODULES.EDIT";
         }
 
+        /// <summary>Operaciones del catálogo (security/operations).</summary>
+        public static class Operations
+        {
+            public const string View = "OPERATIONS";
+            public const string Create = "OPERATIONS.CREATE";
+            public const string Edit = "OPERATIONS.EDIT";
+        }
+
+        /// <summary>Permisos de usuario: asignar y quitar pantallas y operaciones (security/user-permissions).</summary>
         public static class UserPermissions
         {
-            public const string AssignModule = "USER_PERMISSIONS.ASSIGN_MODULE";
-            public const string AssignOperation = "USER_PERMISSIONS.ASSIGN_OPERATION";
+            public const string View = "USER_PERMISSIONS";
+            public const string Edit = "USER_PERMISSIONS.EDIT";
+        }
+
+        /// <summary>Colaboradores (rh/employees). Área de ejemplo de la plantilla.</summary>
+        public static class Employees
+        {
+            public const string View = "EMPLOYEES";
+            public const string Create = "EMPLOYEES.CREATE";
+            public const string Edit = "EMPLOYEES.EDIT";
         }
     }
 }

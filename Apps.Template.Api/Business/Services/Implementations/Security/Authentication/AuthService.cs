@@ -7,40 +7,14 @@ namespace Apps.Template.Api.Business.Services.Implementations.Security.Authentic
 {
     public class AuthService : IAuthService
     {
-        private readonly IBaseRepository<UserEntity> _repository;
-        private readonly IUnitOfWork _unitOfWork;
+        private readonly IReadonlyRepository<UserEntity> _repository;
 
-        public AuthService(
-            IBaseRepository<UserEntity> repository,
-            IUnitOfWork unitOfWork)
+        public AuthService(IReadonlyRepository<UserEntity> repository)
         {
             _repository = repository;
-            _unitOfWork = unitOfWork;
         }
 
-        public async Task<UserEntity> CreateAsync(UserEntity entity, CancellationToken cancellationToken = default)
-        {
-            await _repository.AddAsync(entity, cancellationToken);
-
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            return entity;
-        }
-
-        public async Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken = default)
-        {
-            return await _repository.Query()
-                .AnyAsync(x => x.Username == username,
-                cancellationToken);
-        }
-
-        public async Task<UserEntity?> GetActiveUserByUsernameAsync(string username, 
-            CancellationToken cancellationToken = default)
-        {
-            return await _repository.Query()
-            .FirstOrDefaultAsync(
-                x => x.Username == username && x.IsActive,
-                cancellationToken); 
-        }
+        public Task<UserEntity?> GetActiveUserByUsernameAsync(string username, CancellationToken cancellationToken = default)
+            => _repository.Query().FirstOrDefaultAsync(x => x.Username == username && x.IsActive, cancellationToken);
     }
 }

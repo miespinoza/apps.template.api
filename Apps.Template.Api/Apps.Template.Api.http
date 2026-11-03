@@ -1,6 +1,31 @@
-@Apps.Template.Api_HostAddress = http://localhost:5282
+@host = http://localhost:5282
+# Pegar aquí el token que devuelve el login.
+@token =
 
-GET {{Apps.Template.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Login (anónimo)
+POST {{host}}/api/security/auth/login
+Content-Type: application/json
 
-###
+{
+  "username": "admin",
+  "password": ""
+}
+
+### Menú del usuario en sesión
+GET {{host}}/api/security/modules/hierarchy/logged
+Authorization: Bearer {{token}}
+
+### Catálogo de módulos en árbol
+GET {{host}}/api/security/modules/hierarchy
+Authorization: Bearer {{token}}
+
+### Alta de colaborador
+POST {{host}}/api/rh/employees
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employeeCode": "EMP002",
+  "fullname": "Ana Ruiz",
+  "email": "ana@empresa.com"
+}

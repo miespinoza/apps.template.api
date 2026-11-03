@@ -1,0 +1,20 @@
+# En el repositorio todo el texto se guarda en LF (ya está así); en la copia de trabajo se usa CRLF,
+# sin depender del core.autocrlf de cada máquina.
+* text=auto eol=crlf
+
+# Scripts que se ejecutan en Linux (CI) conservan LF.
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Binarios: nunca se convierten.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.docx binary
+*.zip binary
+*.dll binary
